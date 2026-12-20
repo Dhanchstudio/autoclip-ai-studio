@@ -171,7 +171,24 @@ loadBtn.addEventListener("click", async () => {
     const base =
       "https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd";
 
-    await ffmpeg.load({
+    
+const workerURL = new URL(
+  "./ffmpeg/worker.js",
+  window.location.href
+).href;
+
+await ffmpeg.load({
+  coreURL: await toBlobURL(
+    base + "/ffmpeg-core.js",
+    "text/javascript"
+  ),
+  wasmURL: await toBlobURL(
+    base + "/ffmpeg-core.wasm",
+    "application/wasm"
+  ),
+  classWorkerURL: workerURL
+});
+    
       coreURL: await toBlobURL(
         base + "/ffmpeg-core.js",
         "text/javascript"

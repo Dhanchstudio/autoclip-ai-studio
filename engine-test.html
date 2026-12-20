@@ -1,14 +1,14 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101323">
-<title>AutoClip Engine Test</title>
+<title>AUTOCLIP AI STUDIO - Engine</title>
 
 <style>
 * { box-sizing:border-box; }
+
 body {
   margin:0;
   padding:20px;
@@ -16,12 +16,14 @@ body {
   color:white;
   font-family:Arial,sans-serif;
 }
+
 .container {
   max-width:600px;
   margin:auto;
 }
-h1 { color:#a78bfa; font-size:23px; }
-p { color:#b8bdd0; line-height:1.5; font-size:14px; }
+
+h1 { color:#a78bfa; }
+
 .panel {
   background:#1b2036;
   padding:18px;
@@ -29,17 +31,21 @@ p { color:#b8bdd0; line-height:1.5; font-size:14px; }
   margin:18px 0;
   border:1px solid #303750;
 }
+
 button {
   background:#7956e8;
   color:white;
   border:0;
-  padding:13px 17px;
+  padding:14px;
   border-radius:9px;
   font-weight:bold;
   width:100%;
   margin-top:12px;
+  cursor:pointer;
 }
+
 button:disabled { opacity:.45; }
+
 input {
   width:100%;
   margin-top:12px;
@@ -49,100 +55,186 @@ input {
   border:1px solid #444c69;
   border-radius:8px;
 }
+
 video {
   width:100%;
   margin-top:15px;
   border-radius:10px;
   display:none;
-  background:black;
 }
+
 .status {
   font-size:13px;
   color:#c4b5fd;
-  margin-top:14px;
+  line-height:1.6;
   overflow-wrap:anywhere;
 }
+
 .download {
   display:block;
   color:#c4b5fd;
-  margin-top:12px;
-  padding:12px;
+  padding:13px;
+  margin-top:10px;
   background:#292344;
   border-radius:8px;
   text-decoration:none;
-  font-size:13px;
 }
 </style>
 </head>
 
 <body>
+
 <div class="container">
 
 <h1>✂️ AUTOCLIP AI STUDIO</h1>
-<p>Mesin pemotong video otomatis — pengujian awal.</p>
+<p>FFmpeg Video Processing Engine</p>
 
 <div class="panel">
-<h3>1. Pilih Video</h3>
-<input id="file" type="file" accept="video/*">
+<h3>1. Upload Video</h3>
+<input type="file" id="file" accept="video/*">
 <video id="preview" controls playsinline></video>
-<p id="fileInfo">Belum ada video dipilih.</p>
+<p id="fileStatus" class="status">Belum ada video.</p>
 </div>
 
 <div class="panel">
-<h3>2. Mesin Pemrosesan</h3>
-<p>Mesin FFmpeg akan dimuat melalui CDN. Koneksi internet diperlukan.</p>
-<button id="loadBtn">Muat Mesin Video</button>
-<p class="status" id="engineStatus">Mesin belum dimuat.</p>
+<h3>2. Mesin FFmpeg</h3>
+<button id="loadBtn">MUAT MESIN VIDEO</button>
+<p id="engineStatus" class="status">
+Mesin belum dimuat.
+</p>
 </div>
 
 <div class="panel">
-<h3>3. Buat Klip Otomatis</h3>
-<p>Video akan dibagi menjadi tiga bagian dengan durasi yang sama. Ini adalah pemotongan otomatis dasar, belum deteksi momen menarik berbasis AI.</p>
-<button id="cutBtn" disabled>Buat 3 Klip</button>
-<p class="status" id="cutStatus"></p>
+<h3>3. Buat Auto Clip</h3>
+<p>Video akan dibagi menjadi tiga bagian sama panjang.</p>
+<button id="cutBtn" disabled>BUAT 3 KLIP</button>
+<p id="cutStatus" class="status"></p>
 <div id="downloads"></div>
 </div>
 
 </div>
 
 <script type="module">
-import { FFmpeg } from
-"https://esm.sh/@ffmpeg/ffmpeg@0.12.10";
 
-import { toBlobURL } from
-"https://esm.sh/@ffmpeg/util@0.12.1";
-
-const fileInput = document.getElementById("file");
-const preview = document.getElementById("preview");
+const engineStatus = document.getElementById("engineStatus");
 const loadBtn = document.getElementById("loadBtn");
 const cutBtn = document.getElementById("cutBtn");
-const engineStatus = document.getElementById("engineStatus");
-const cutStatus = document.getElementById("cutStatus");
-const downloads = document.getElementById("downloads");
 
-const ffmpeg = new FFmpeg();
-
+let ffmpeg = null;
+let ready = false;
 let selectedFile = null;
 let duration = 0;
-let ready = false;
 let objectURL = null;
 let outputURLs = [];
 
-fileInput.addEventListener("change", async () => {
-  selectedFile = fileInput.files[0];
+function showStatus(message) {
+  engineStatus.textContent = message;
+}
+
+async function initializeFFmpeg() {
+
+  if (ready) {
+    showStatus("Mesin sudah siap digunakan.");
+    return;
+  }
+
+  loadBtn.disabled = true;
+  showStatus("Memulai proses pemuatan FFmpeg...");
+
+  try {
+
+    // Memuat library langsung dari CDN
+    const [{ FFmpeg }, { toBlobURL }] = await Promise.all([
+      import(
+        "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js"
+      ),
+      import(
+        "https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js"
+      )
+    ]);
+
+    showStatus("Library berhasil dimuat. Menyiapkan Worker...");
+
+    ffmpeg = new FFmpeg();
+
+    ffmpeg.on("log", ({ message }) => {
+      document.getElementById("cutStatus").textContent =
+        message.slice(-180);
+    });
+
+    const baseURL =
+      "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd";
+
+    // Worker harus berasal dari website sendiri
+    const classWorkerURL = new URL(
+      "./ffmpeg/worker.js",
+      window.location.href
+    ).href;
+
+    showStatus("Memuat mesin FFmpeg dan WebAssembly...");
+
+    await ffmpeg.load({
+      coreURL: await toBlobURL(
+        baseURL + "/ffmpeg-core.js",
+        "text/javascript"
+      ),
+
+      wasmURL: await toBlobURL(
+        baseURL + "/ffmpeg-core.wasm",
+        "application/wasm"
+      ),
+
+      classWorkerURL: classWorkerURL
+    });
+
+    ready = true;
+
+    showStatus("BERHASIL! Mesin FFmpeg sudah aktif.");
+
+    loadBtn.textContent = "MESIN SIAP";
+
+    cutBtn.disabled =
+      !selectedFile || !duration;
+
+  } catch (error) {
+
+    console.error(error);
+
+    showStatus(
+      "GAGAL: " +
+      (error.message || String(error))
+    );
+
+    loadBtn.disabled = false;
+  }
+}
+
+loadBtn.addEventListener(
+  "click",
+  initializeFFmpeg
+);
+
+document.getElementById("file")
+.addEventListener("change", async function() {
+
+  selectedFile = this.files[0];
 
   if (!selectedFile) return;
+
+  if (!selectedFile.type.startsWith("video/")) {
+    document.getElementById("fileStatus").textContent =
+      "File bukan video.";
+    return;
+  }
+
+  const preview = document.getElementById("preview");
 
   if (objectURL) URL.revokeObjectURL(objectURL);
 
   objectURL = URL.createObjectURL(selectedFile);
+
   preview.src = objectURL;
   preview.style.display = "block";
-
-  document.getElementById("fileInfo").textContent =
-    "Video: " + selectedFile.name +
-    " | Ukuran: " +
-    (selectedFile.size / 1024 / 1024).toFixed(2) + " MB";
 
   await new Promise(resolve => {
     preview.onloadedmetadata = resolve;
@@ -151,99 +243,56 @@ fileInput.addEventListener("change", async () => {
 
   duration = preview.duration;
 
-  if (!Number.isFinite(duration) || duration <= 0) {
-    document.getElementById("fileInfo").textContent =
-      "Video tidak dapat dibaca oleh browser.";
-    return;
-  }
+  document.getElementById("fileStatus").textContent =
+    "Video: " + selectedFile.name +
+    " | Durasi: " +
+    (Number.isFinite(duration)
+      ? duration.toFixed(1) + " detik"
+      : "tidak terbaca");
 
-  document.getElementById("fileInfo").textContent +=
-    " | Durasi: " + duration.toFixed(1) + " detik";
+  cutBtn.disabled =
+    !ready || !Number.isFinite(duration) || duration <= 0;
 
-  cutBtn.disabled = !ready;
 });
 
-loadBtn.addEventListener("click", async () => {
-  loadBtn.disabled = true;
-  engineStatus.textContent = "Sedang memuat mesin FFmpeg...";
+cutBtn.addEventListener("click", async function() {
 
-  try {
-    const base =
-      "https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd";
-
-    
-const workerURL = new URL(
-  "./ffmpeg/worker.js",
-  window.location.href
-).href;
-
-await ffmpeg.load({
-  coreURL: await toBlobURL(
-    base + "/ffmpeg-core.js",
-    "text/javascript"
-  ),
-  wasmURL: await toBlobURL(
-    base + "/ffmpeg-core.wasm",
-    "application/wasm"
-  ),
-  classWorkerURL: workerURL
-});
-    
-      coreURL: await toBlobURL(
-        base + "/ffmpeg-core.js",
-        "text/javascript"
-      ),
-      wasmURL: await toBlobURL(
-        base + "/ffmpeg-core.wasm",
-        "application/wasm"
-      )
-    });
-
-    ready = true;
-    engineStatus.textContent = "Mesin FFmpeg berhasil dimuat!";
-    cutBtn.disabled = !selectedFile || !duration;
-
-  } catch (error) {
-    engineStatus.textContent =
-      "Gagal memuat mesin. Periksa internet dan coba lagi. " +
-      String(error);
-    loadBtn.disabled = false;
-  }
-});
-
-cutBtn.addEventListener("click", async () => {
-  if (!selectedFile || !ready || !duration) return;
+  if (!ready || !selectedFile || !duration) return;
 
   cutBtn.disabled = true;
+
+  const cutStatus = document.getElementById("cutStatus");
+  const downloads = document.getElementById("downloads");
+
   downloads.innerHTML = "";
 
   outputURLs.forEach(url => URL.revokeObjectURL(url));
   outputURLs = [];
 
-  cutStatus.textContent = "Menyiapkan video...";
-
-  const ext = selectedFile.name.split(".").pop().toLowerCase();
-  const inputName = "input." + ext;
+  const inputName = "input-video";
 
   try {
+
+    cutStatus.textContent = "Membaca video...";
+
     await ffmpeg.writeFile(
       inputName,
       new Uint8Array(await selectedFile.arrayBuffer())
     );
 
-    const clipDuration = duration / 3;
+    const segment = duration / 3;
 
     for (let i = 0; i < 3; i++) {
-      const start = i * clipDuration;
-      const outputName = "clip_" + (i + 1) + ".mp4";
 
       cutStatus.textContent =
         "Memproses klip " + (i + 1) + " dari 3...";
 
+      const outputName = "clip-" + (i + 1) + ".mp4";
+
       const result = await ffmpeg.exec([
-        "-ss", start.toFixed(3),
+        "-ss", (i * segment).toFixed(3),
         "-i", inputName,
-        "-t", clipDuration.toFixed(3),
+        "-t", segment.toFixed(3),
         "-map", "0:v:0",
         "-map", "0:a?",
         "-c:v", "libx264",
@@ -251,12 +300,11 @@ cutBtn.addEventListener("click", async () => {
         "-crf", "28",
         "-c:a", "aac",
         "-movflags", "+faststart",
-        "-y",
         outputName
       ]);
 
       if (result !== 0) {
-        throw new Error("Pemotongan klip gagal.");
+        throw new Error("Gagal memotong klip " + (i + 1));
       }
 
       const data = await ffmpeg.readFile(outputName);
@@ -269,11 +317,11 @@ cutBtn.addEventListener("click", async () => {
       outputURLs.push(url);
 
       const link = document.createElement("a");
+
       link.href = url;
       link.download = outputName;
       link.className = "download";
-      link.textContent =
-        "⬇ Download Klip " + (i + 1);
+      link.textContent = "⬇ Download Klip " + (i + 1);
 
       downloads.appendChild(link);
 
@@ -283,15 +331,22 @@ cutBtn.addEventListener("click", async () => {
     await ffmpeg.deleteFile(inputName);
 
     cutStatus.textContent =
-      "Berhasil! Tiga klip sudah dibuat.";
+      "BERHASIL! Tiga klip sudah selesai dibuat.";
 
   } catch (error) {
+
+    console.error(error);
+
     cutStatus.textContent =
-      "Pemrosesan gagal: " + String(error);
+      "Gagal memproses video: " +
+      (error.message || String(error));
+
   }
 
   cutBtn.disabled = false;
+
 });
+
 </script>
 
 </body>

@@ -239,11 +239,104 @@ document.getElementById("file")
   await new Promise(resolve => {
     preview.onloadedmetadata = resolve;
     preview.onerror = resolve;
+
+const engineStatus = document.getElementById("engineStatus");
+const loadBtn = document.getElementById("loadBtn");
+const cutBtn = document.getElementById("cutBtn");
+const fileInput = document.getElementById("file");
+const preview = document.getElementById("preview");
+const fileStatus = document.getElementById("fileStatus");
+const cutStatus = document.getElementById("cutStatus");
+const downloads = document.getElementById("downloads");
+
+let ffmpeg = null;
+let ready = false;
+let selectedFile = null;
+let duration = 0;
+let objectURL = null;
+let outputURLs = [];
+
+function showStatus(message) {
+  engineStatus.textContent = message;
+}
+
+async function initializeFFmpeg() {
+  if (ready) return;
+
+  loadBtn.disabled = true;
+  showStatus("Memuat library FFmpeg...");
+
+  try {
+    const { FFmpeg } = await import(
+      "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js"
+    );
+
+    ffmpeg = new FFmpeg();
+
+    ffmpeg.on("log", ({ message }) => {
+      cutStatus.textContent = message.slice(-180);
+    });
+
+    const baseURL =
+      "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm";
+
+    const classWorkerURL = new URL(
+      "./ffmpeg/worker.js",
+      window.location.href
+    ).href;
+
+    showStatus("Memuat FFmpeg Core dan WebAssembly...");
+
+    await ffmpeg.load({
+      coreURL: baseURL + "/ffmpeg-core.js",
+      wasmURL: baseURL + "/ffmpeg-core.wasm",
+      classWorkerURL: classWorkerURL
+    });
+
+    ready = true;
+    loadBtn.textContent = "MESIN SIAP";
+
+    showStatus("BERHASIL! Mesin FFmpeg sudah aktif.");
+
+    cutBtn.disabled =
+      !selectedFile || !Number.isFinite(duration) || duration <= 0;
+
+  } catch (error) {
+    console.error("FFmpeg loading error:", error);
+
+    showStatus(
+      "GAGAL MEMUAT FFmpeg: " +
+      (error.message || String(error))
+    );
+
+    loadBtn.disabled = false;
+  }
+}
+
+loadBtn.addEventListener("click", initializeFFmpeg);
+
+fileInput.addEventListener("change", async function () {
+  selectedFile = this.files[0];
+
+  if (!selectedFile) return;
+
+  if (objectURL) URL.revokeObjectURL(objectURL);
+
+  objectURL = URL.createObjectURL(selectedFile);
+
+  preview.src = objectURL;
+  preview.style.display = "block";
+
+  fileStatus.textContent = "Membaca informasi video...";
+
+  await new Promise(resolve => {
+    preview.onloadedmetadata = resolve;
+    preview.onerror = resolve;
   });
 
   duration = preview.duration;
 
-  document.getElementById("fileStatus").textContent =
+  fileStatus.textContent =
     "Video: " + selectedFile.name +
     " | Durasi: " +
     (Number.isFinite(duration)
@@ -252,27 +345,20 @@ document.getElementById("file")
 
   cutBtn.disabled =
     !ready || !Number.isFinite(duration) || duration <= 0;
-
 });
 
-cutBtn.addEventListener("click", async function() {
-
+cutBtn.addEventListener("click", async function () {
   if (!ready || !selectedFile || !duration) return;
 
   cutBtn.disabled = true;
-
-  const cutStatus = document.getElementById("cutStatus");
-  const downloads = document.getElementById("downloads");
-
   downloads.innerHTML = "";
 
   outputURLs.forEach(url => URL.revokeObjectURL(url));
   outputURLs = [];
 
-  const inputName = "input-video";
+  const inputName = "input-video.mp4";
 
   try {
-
     cutStatus.textContent = "Membaca video...";
 
     await ffmpeg.writeFile(
@@ -283,7 +369,6 @@ cutBtn.addEventListener("click", async function() {
     const segment = duration / 3;
 
     for (let i = 0; i < 3; i++) {
-
       cutStatus.textContent =
         "Memproses klip " + (i + 1) + " dari 3...";
 
@@ -304,7 +389,7 @@ cutBtn.addEventListener("click", async function() {
       ]);
 
       if (result !== 0) {
-        throw new Error("Gagal memotong klip " + (i + 1));
+        throw new Error("Gagal membuat klip " + (i + 1));
       }
 
       const data = await ffmpeg.readFile(outputName);
@@ -317,7 +402,6 @@ cutBtn.addEventListener("click", async function() {
       outputURLs.push(url);
 
       const link = document.createElement("a");
-
       link.href = url;
       link.download = outputName;
       link.className = "download";
@@ -331,23 +415,19 @@ cutBtn.addEventListener("click", async function() {
     await ffmpeg.deleteFile(inputName);
 
     cutStatus.textContent =
-      "BERHASIL! Tiga klip sudah selesai dibuat.";
+      "BERHASIL! Tiga klip selesai dibuat.";
 
   } catch (error) {
-
-    console.error(error);
+    console.error("Video processing error:", error);
 
     cutStatus.textContent =
       "Gagal memproses video: " +
       (error.message || String(error));
-
   }
 
   cutBtn.disabled = false;
-
 });
 
-</script>
 
 </body>
 </html>

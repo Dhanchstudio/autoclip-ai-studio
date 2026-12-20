@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101323">
+<title>AUTOCLIP AI STUDIO</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: #101323;
+  color: white;
+  min-height: 100vh;
+}
+
+header {
+  padding: 22px 18px;
+  background: #191d32;
+  border-bottom: 1px solid #30354e;
+}
+
+.logo {
+  font-size: 21px;
+  font-weight: bold;
+  color: #a78bfa;
+}
+
+.logo span {
+  color: white;
+}
+
+header p {
+  color: #a5abc0;
+  font-size: 12px;
+  margin-top: 7px;
+}
+
+main {
+  max-width: 650px;
+  margin: auto;
+  padding: 22px 16px;
+}
+
+.welcome {
+  margin-bottom: 24px;
+}
+
+.welcome h1 {
+  font-size: 23px;
+  margin-bottom: 9px;
+}
+
+.welcome p {
+  color: #a5abc0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.panel {
+  background: #1b2036;
+  border: 1px solid #303750;
+  border-radius: 15px;
+  padding: 19px;
+  margin-bottom: 18px;
+}
+
+.panel h2 {
+  font-size: 16px;
+  margin-bottom: 15px;
+}
+
+.upload {
+  border: 2px dashed #7862d8;
+  border-radius: 12px;
+  padding: 30px 12px;
+  text-align: center;
+  background: #222642;
+}
+
+.upload .symbol {
+  font-size: 35px;
+  margin-bottom: 12px;
+}
+
+.upload p {
+  color: #b8bdd0;
+  font-size: 13px;
+  margin-bottom: 15px;
+}
+
+button, .file-label {
+  background: #7956e8;
+  color: white;
+  border: none;
+  border-radius: 9px;
+  padding: 12px 17px;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  display: inline-block;
+}
+
+button:active, .file-label:active {
+  opacity: .8;
+}
+
+input[type=file] {
+  display: none;
+}
+
+input[type=url] {
+  width: 100%;
+  padding: 14px;
+  border-radius: 9px;
+  border: 1px solid #444c69;
+  background: #11162a;
+  color: white;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+
+input::placeholder {
+  color: #858ca5;
+}
+
+.secondary {
+  background: #303750;
+  width: 100%;
+}
+
+#videoPreview {
+  width: 100%;
+  max-height: 350px;
+  margin-top: 15px;
+  border-radius: 10px;
+  background: black;
+  display: none;
+}
+
+.status {
+  font-size: 13px;
+  color: #b9c2d9;
+  margin-top: 12px;
+  line-height: 1.5;
+}
+
+.features {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.feature {
+  background: #222842;
+  padding: 15px;
+  border-radius: 11px;
+}
+
+.feature .emoji {
+  font-size: 23px;
+  margin-bottom: 9px;
+}
+
+.feature strong {
+  font-size: 13px;
+}
+
+.feature p {
+  color: #a5abc0;
+  font-size: 11px;
+  margin-top: 6px;
+  line-height: 1.5;
+}
+
+.premium {
+  background: linear-gradient(135deg,#35245e,#20294b);
+  border: 1px solid #7253b8;
+}
+
+.premium p {
+  font-size: 13px;
+  color: #d0c7ee;
+  line-height: 1.5;
+  margin: 9px 0 14px;
+}
+
+footer {
+  text-align: center;
+  padding: 25px 12px;
+  color: #858ca5;
+  font-size: 11px;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">AUTOCLIP <span>AI STUDIO</span></div>
+  <p>Smart Video Clipping Platform</p>
+</header>
+
+<main>
+
+  <section class="welcome">
+    <h1>Ubah Video Menjadi Konten Menarik!</h1>
+    <p>Unggah video atau masukkan link video untuk memulai perjalanan membuat konten otomatis.</p>
+  </section>
+
+  <section class="panel">
+    <h2>📤 Upload Video</h2>
+
+    <div class="upload">
+      <div class="symbol">🎬</div>
+      <p>Pilih video dari penyimpanan HP kamu</p>
+
+      <label class="file-label" for="videoFile">
+        Pilih Video
+      </label>
+
+      <input type="file" id="videoFile" accept="video/*">
+    </div>
+
+    <p class="status" id="uploadStatus">
+      Belum ada video yang dipilih.
+    </p>
+  </section>
+
+  <section class="panel">
+    <h2>🔗 Masukkan Link Video</h2>
+
+    <input
+      type="url"
+      id="videoUrl"
+      placeholder="Tempel link video di sini..."
+    >
+
+    <button class="secondary" onclick="previewLink()">
+      Periksa Link Video
+    </button>
+
+    <p class="status" id="linkStatus">
+      Masukkan link video langsung yang didukung browser.
+    </p>
+
+    <video id="videoPreview" controls playsinline></video>
+  </section>
+
+  <section class="panel">
+    <h2>⚡ Fitur AUTOCLIP</h2>
+
+    <div class="features">
+
+      <div class="feature">
+        <div class="emoji">✂️</div>
+        <strong>AI Auto Clip</strong>
+        <p>Potong video otomatis.</p>
+      </div>
+
+      <div class="feature">
+        <div class="emoji">💬</div>
+        <strong>Auto Subtitle</strong>
+        <p>Subtitle bahasa Indonesia.</p>
+      </div>
+
+      <div class="feature">
+        <div class="emoji">📱</div>
+        <strong>Format 9:16</strong>
+        <p>Video vertikal.</p>
+      </div>
+
+      <div class="feature">
+        <div class="emoji">⬇️</div>
+        <strong>Export Video</strong>
+        <p>Simpan hasil ke HP.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="panel premium">
+    <h2>👑 AUTOCLIP PREMIUM</h2>
+    <p>
+      Nikmati pengalaman editing lebih lengkap,
+      batas pemrosesan lebih tinggi dan akses bebas iklan.
+    </p>
+    <button onclick="alert('Fitur Premium akan diaktifkan pada tahap monetisasi.')">
+      Pelajari Premium
+    </button>
+  </section>
+
+</main>
+
+<footer>
+  AUTOCLIP AI STUDIO © 2026<br>
+  Smart Video Editing Experience
+</footer>
+
+<script>
+const videoFile = document.getElementById("videoFile");
+const preview = document.getElementById("videoPreview");
+const uploadStatus = document.getElementById("uploadStatus");
+
+let currentObjectURL = null;
+
+videoFile.addEventListener("change", function() {
+  const file = this.files[0];
+
+  if (!file) return;
+
+  if (!file.type.startsWith("video/")) {
+    uploadStatus.textContent = "File yang dipilih bukan video.";
+    return;
+  }
+
+  if (currentObjectURL) {
+    URL.revokeObjectURL(currentObjectURL);
+  }
+
+  currentObjectURL = URL.createObjectURL(file);
+  preview.src = currentObjectURL;
+  preview.style.display = "block";
+
+  uploadStatus.textContent =
+    "Video berhasil dipilih: " + file.name;
+});
+
+function previewLink() {
+  const url = document.getElementById("videoUrl").value.trim();
+  const status = document.getElementById("linkStatus");
+
+  if (!url) {
+    status.textContent = "Silakan masukkan link video terlebih dahulu.";
+    return;
+  }
+
+  try {
+    const parsed = new URL(url);
+
+    if (!["http:", "https:"].includes(parsed.protocol)) {
+      throw new Error("Invalid protocol");
+    }
+
+    preview.src = url;
+    preview.style.display = "block";
+
+    preview.onerror = function() {
+      status.textContent =
+        "Link tidak dapat diputar langsung. Gunakan link file video yang didukung browser.";
+    };
+
+    preview.onloadedmetadata = function() {
+      status.textContent = "Link video berhasil dimuat.";
+    };
+
+    preview.load();
+
+    status.textContent = "Sedang memeriksa link video...";
+
+  } catch (error) {
+    status.textContent = "Link tidak valid. Periksa kembali alamat URL.";
+  }
+}
+</script>
+
+</body>
+</html>
